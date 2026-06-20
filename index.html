@@ -1,1 +1,93 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ดูวิธีเขียน / Stroke Order</title>
+  <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js"></script>
+  <style>
+    body { font-family: sans-serif; text-align: center; padding: 20px; background: #fff8f0; }
+    h2 { color: #333; }
+    .char-card {
+      display: inline-block; margin: 15px; padding: 15px;
+      border: 2px solid #e0c080; border-radius: 12px;
+      background: white; box-shadow: 2px 2px 8px rgba(0,0,0,0.1);
+    }
+    .pinyin { font-size: 14px; color: #888; margin-bottom: 5px; }
+    .char-label { font-size: 20px; font-weight: bold; margin-bottom: 8px; }
+    button {
+      display: block; width: 100%; margin: 5px 0; padding: 8px;
+      border: none; border-radius: 8px; cursor: pointer; font-size: 13px;
+    }
+    .btn-sound { background: #4CAF50; color: white; }
+    .btn-draw  { background: #2196F3; color: white; }
+    .no-chars  { color: #999; margin-top: 40px; font-size: 16px; }
+  </style>
+</head>
+<body>
+  <h2>🎓 ดูวิธีเขียน + ฟังเสียง</h2>
+  <div id="content"></div>
 
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const charsParam = params.get('chars');
+
+    if (!charsParam) {
+      document.getElementById('content').innerHTML =
+        '<p class="no-chars">ไม่พบตัวอักษร — กรุณาสแกน QR Code จากใบงาน</p>';
+    } else {
+      const chars = [...charsParam]; // รองรับ Unicode ถูกต้อง
+
+      chars.forEach(char => {
+        const card = document.createElement('div');
+        card.className = 'char-card';
+
+        // ตัวอักษร + ปุ่ม
+        card.innerHTML = `
+          <div class="char-label">${char}</div>
+          <div id="writer-${char.codePointAt(0)}"></div>
+          <button class="btn-sound" onclick="speak('${char}')">🔊 ฟังเสียง</button>
+          <button class="btn-draw"  onclick="drawChar('${char}')">✏️ ดูวิธีเขียน</button>
+        `;
+        document.getElementById('content').appendChild(card);
+
+        // สร้าง Hanzi Writer
+        try {
+          HanziWriter.create(`writer-${char.codePointAt(0)}`, char, {
+            width: 120, height: 120,
+            padding: 5,
+            showOutline: true,
+            strokeAnimationSpeed: 0.8,
+            delayBetweenStrokes: 300
+          });
+        } catch(e) {
+          // ถ้าตัวอักษรไม่ใช่จีน ไม่แสดง writer
+        }
+      });
+    }
+
+    // ฟังก์ชันเสียง — ตรวจภาษาอัตโนมัติ
+    function speak(text) {
+      const utterance = new SpeechSynthesisUtterance(text);
+      // ตรวจว่าเป็นจีน ไทย หรืออังกฤษ
+      if (/[\u4e00-\u9fff]/.test(text)) {
+        utterance.lang = 'zh-CN';
+      } else if (/[\u0e00-\u0e7f]/.test(text)) {
+        utterance.lang = 'th-TH';
+      } else {
+        utterance.lang = 'en-US';
+      }
+      utterance.rate = 0.7;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function drawChar(char) {
+      const id = `writer-${char.codePointAt(0)}`;
+      const writer = HanziWriter.create(id, char, {
+        width: 120, height: 120, showOutline: true
+      });
+      writer.animateCharacter();
+    }
+  </script>
+</body>
+</html>
